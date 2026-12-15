@@ -3,6 +3,7 @@
 Standard library only, on purpose. No installs, no API keys required to start.
 """
 
+import os
 import sqlite3
 import time
 from contextlib import contextmanager
@@ -10,6 +11,9 @@ from datetime import datetime, timezone
 
 # Where traces are stored. Override by calling init("some/other.db").
 _DB_PATH = "traces.db"
+
+# Old databases are moved here when init(path, archive=True) is used.
+ARCHIVE_DIR = "archive"
 
 # Rough price in USD per 1,000,000 tokens: (input, output).
 # These change often -- update them as you learn. Local models are free.
@@ -21,11 +25,51 @@ PRICES = {
 }
 
 
-def init(path="traces.db"):
-    """Create the trace database / point TraceLite at it."""
+def _archive_existing(path):
+    """Move an existing database into archive/ so a new run starts clean.
+
+    Returns the new path, or None if there was nothing worth keeping.
+    """
+    if not os.path.exists(path):
+        return None
+
+    # Only archive databases that actually hold rows.
+    conn = sqlite3.connect(path)
+    try:
+        count = conn.execute("SELECT COUNT(*) FROM traces").fetchone()[0]
+    except sqlite3.Error:
+        count = 0
+    finally:
+        conn.close()  # Windows will not let us move a file that is still open
+    if count == 0:
+        return None
+
+    os.makedirs(ARCHIVE_DIR, exist_ok=True)
+    base = os.path.splitext(os.path.basename(path))[0]
+    stamp = datetime.now().strftime("%Y-%m-%d_%H%M%S")
+    dest = os.path.join(ARCHIVE_DIR, f"{base}_{stamp}.db")
+    counter = 1
+    while os.path.exists(dest):
+        dest = os.path.join(ARCHIVE_DIR, f"{base}_{stamp}_{counter}.db")
+        counter += 1
+
+    os.replace(path, dest)
+    return dest
+
+
+def init(path="traces.db", archive=False):
+    """Create the trace database / point TraceLite at it.
+
+    With archive=True, an existing database is first moved to archive/ and a
+    brand-new one is created, so each run reports only its own calls while the
+    old data is still kept on disk.
+
+        tl.init("traces.db", archive=True)   # fresh run, keeps history
+    """
     global _DB_PATH
+    archived = _archive_existing(path) if archive else None
     _DB_PATH = path
-    with _connect() as conn:
+    with _db() as conn:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS traces (
@@ -44,11 +88,28 @@ def init(path="traces.db"):
             )
             """
         )
+    if archived:
+        print(f"Archived previous traces to {archived}")
     return _DB_PATH
 
 
 def _connect():
     return sqlite3.connect(_DB_PATH)
+
+
+@contextmanager
+def _db():
+    """Open the trace database, save changes on success, always close it.
+
+    Closing matters on Windows: an open file handle stops us from moving or
+    deleting the database file.
+    """
+    conn = sqlite3.connect(_DB_PATH)
+    try:
+        yield conn
+        conn.commit()
+    finally:
+        conn.close()
 
 
 def estimate_cost(model, prompt_tokens=0, completion_tokens=0):
@@ -100,7 +161,7 @@ def track(model, provider="unknown", prompt=""):
     finally:
         latency_ms = (time.perf_counter() - span.started_at) * 1000
         cost = estimate_cost(span.model, span.prompt_tokens, span.completion_tokens)
-        with _connect() as conn:
+        with _db() as conn:
             conn.execute(
                 """
                 INSERT INTO traces
@@ -138,7 +199,7 @@ def _percentile(sorted_values, pct):
 
 def report():
     """Print a summary of everything logged so far."""
-    with _connect() as conn:
+    with _db() as conn:
         rows = conn.execute(
             "SELECT latency_ms, cost_usd, status FROM traces"
         ).fetchall()
@@ -161,7 +222,7 @@ def report():
     print(f"errors       : {errors} ({errors / len(rows) * 100:.1f}%)")
 
     # Week 2: per-model breakdown
-    with _connect() as conn:
+    with _db() as conn:
         by_model = conn.execute(
             """
             SELECT model, COUNT(*), SUM(cost_usd), AVG(latency_ms)
@@ -181,7 +242,7 @@ def report():
         )
 
     # Week 2: the slowest calls
-    with _connect() as conn:
+    with _db() as conn:
         slowest = conn.execute(
             """
             SELECT model, latency_ms, prompt
@@ -199,7 +260,7 @@ def report():
         print(f"{latency:>7.1f} ms  [{model}]  {snippet}")
 
     # Week 2: cost per day
-    with _connect() as conn:
+    with _db() as conn:
         daily = conn.execute(
             """
             SELECT substr(ts, 1, 10) AS day, COUNT(*), SUM(cost_usd)

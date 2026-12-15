@@ -28,7 +28,7 @@ PROMPTS = [
 
 
 def main():
-    db = tl.init("traces.db")
+    db = tl.init("traces.db", archive=True)  # keep old traces, start this run fresh
     print(f"Logging traces to: {os.path.abspath(db)}")
     print(f"Using a REAL local model: {MODEL} (via Ollama)\n")
 

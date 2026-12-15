@@ -33,7 +33,7 @@ PROMPTS = [
 
 
 def main():
-    db = tl.init("traces.db")
+    db = tl.init("traces.db", archive=True)  # keep old traces, start this run fresh
     print(f"Logging traces to: {os.path.abspath(db)}\n")
 
     # Use two different model names so the report can show a per-model breakdown.

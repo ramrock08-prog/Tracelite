@@ -7,6 +7,9 @@ traces.db
 # Saved regression baseline (generated locally)
 golden.json
 
+# Archived trace databases (kept per run)
+archive/
+
 # Python scratch files
 __pycache__/
 *.pyc

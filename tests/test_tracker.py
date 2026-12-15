@@ -87,5 +87,55 @@ class TestTrack(unittest.TestCase):
             self.assertIn("ValueError", rows[0][1])
 
 
+class TestArchive(unittest.TestCase):
+    """A new run must archive the old rows and start with an empty database."""
+
+    def setUp(self):
+        from tracelite import tracker
+
+        self.tracker = tracker
+        self._old_cwd = os.getcwd()
+        self._old_archive_dir = tracker.ARCHIVE_DIR
+        self._tmp = tempfile.TemporaryDirectory()
+        os.chdir(self._tmp.name)
+        tracker.ARCHIVE_DIR = "archive"  # relative to the temp folder
+
+    def tearDown(self):
+        self.tracker.ARCHIVE_DIR = self._old_archive_dir
+        os.chdir(self._old_cwd)
+        self._tmp.cleanup()
+
+    def _count(self, path):
+        conn = sqlite3.connect(path)
+        try:
+            return conn.execute("SELECT COUNT(*) FROM traces").fetchone()[0]
+        finally:
+            conn.close()
+
+    def test_archive_moves_old_rows_and_starts_clean(self):
+        tl.init("traces.db")
+        with tl.track("gpt-4o-mini", provider="test", prompt="first") as span:
+            span.set_response("one", 0, 0)
+        self.assertEqual(self._count("traces.db"), 1)
+
+        tl.init("traces.db", archive=True)
+
+        self.assertEqual(self._count("traces.db"), 0)  # this run starts fresh
+
+        archived = os.listdir("archive")
+        self.assertEqual(len(archived), 1)              # old data is kept
+        self.assertEqual(self._count(os.path.join("archive", archived[0])), 1)
+
+    def test_init_without_archive_keeps_rows(self):
+        tl.init("traces.db")
+        with tl.track("gpt-4o-mini", provider="test", prompt="first") as span:
+            span.set_response("one", 0, 0)
+
+        tl.init("traces.db")                            # no archive flag
+
+        self.assertEqual(self._count("traces.db"), 1)
+        self.assertFalse(os.path.isdir("archive"))
+
+
 if __name__ == "__main__":
     unittest.main()

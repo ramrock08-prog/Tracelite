@@ -40,7 +40,9 @@ possible version: one file of Python, one SQLite file, one report.
 
 ## What's built so far
 
-- `tl.init("traces.db")` — create/point at the trace database
+- `tl.init("traces.db", archive=True)` — archive the previous run's traces to
+  `archive/` and start this run with a clean database (old data is kept, just
+  never mixed into the new report)
 - `tl.track(model=..., provider=..., prompt=...)` — a context manager that times
   and logs one LLM call (including errors and estimated cost)
 - `tl.report()` — prints total calls, cost, latency p50/p95, and error rate,
