@@ -17,9 +17,25 @@ sys.path.insert(0, r"F:\tracelite")
 import tracelite as tl
 
 
+def ensure_database():
+    """Ensure traces.db exists, initialize if not."""
+    db_path = r"F:\tracelite\traces.db"
+    if not os.path.exists(db_path):
+        try:
+            tl.init(db_path)
+            return True
+        except Exception as e:
+            messagebox.showerror("Database Error", f"Failed to initialize database:\n{e}")
+            return False
+    return True
+
+
 def run_report():
     """Run tracelite report in a subprocess."""
     try:
+        # Ensure database exists first
+        ensure_database()
+        
         result = subprocess.run(
             [sys.executable, "-m", "tracelite", "report"],
             cwd=r"F:\tracelite",
@@ -28,14 +44,15 @@ def run_report():
             text=True,
             timeout=30,
         )
-        output = result.stdout[:300] if result.stdout else ""
-        error = result.stderr[:200] if result.stderr else ""
-        msg = "TraceLite Report Generated\n\n"
+        output = result.stdout[:400] if result.stdout else ""
+        error = result.stderr[:300] if result.stderr else ""
+        msg = "TraceLite Report\n\n"
         if output:
             msg += f"Output:\n{output}\n"
         if error:
-            msg += f"Errors:\n{error}\n"
-        msg += "\nCheck the terminal output above for full details."
+            msg += f"Errors/Info:\n{error}\n"
+        if not output and not error:
+            msg += "No trace data found. Run an LLM call first (e.g., python examples/real_ollama.py)."
         messagebox.showinfo("TraceLite Report", msg)
     except subprocess.TimeoutExpired:
         messagebox.showerror("Error", "Report timed out after 30 seconds.\n\nMake sure Ollama is running and your model is loaded.")
@@ -46,6 +63,9 @@ def run_report():
 def run_dashboard():
     """Run tracelite dashboard in a subprocess."""
     try:
+        # Ensure database exists first
+        ensure_database()
+        
         # Dashboard runs continuously, so we start it in a new console window
         proc = subprocess.Popen(
             [sys.executable, "-m", "tracelite", "dashboard"],
@@ -68,6 +88,9 @@ def run_dashboard():
 def run_diff_save():
     """Run tracelite diff --save."""
     try:
+        # Ensure database exists first
+        ensure_database()
+        
         result = subprocess.run(
             [sys.executable, "-m", "tracelite", "diff", "--save"],
             cwd=r"F:\tracelite",
@@ -81,7 +104,7 @@ def run_diff_save():
         if output:
             msg += f"Saved prompts:\n{output}\n"
         else:
-            msg += "(No output - this is normal if prompts are empty)"
+            msg += "(No prompts found - run an LLM call first)"
         messagebox.showinfo("Baseline Saved", msg)
     except subprocess.TimeoutExpired:
         messagebox.showerror("Error", "Baseline saving timed out after 60 seconds.\n\nMake sure Ollama is running.")
@@ -92,6 +115,9 @@ def run_diff_save():
 def run_diff():
     """Run tracelite diff (compare vs baseline)."""
     try:
+        # Ensure database exists first
+        ensure_database()
+        
         result = subprocess.run(
             [sys.executable, "-m", "tracelite", "diff"],
             cwd=r"F:\tracelite",
@@ -107,7 +133,7 @@ def run_diff():
         if output:
             msg += f"{output}\n"
         else:
-            msg += "(No output - this is normal if baseline is same as current)"
+            msg += "(No output - baseline may not be set or prompts are empty)"
         messagebox.showinfo(title, msg)
     except Exception as e:
         messagebox.showerror("Error", f"Failed to compare:\n{e}")
@@ -158,17 +184,15 @@ def main():
 
     # Button style
     btn_style = {
-        "font": ("Helvetica", 12, "bold"),
+        "font": ("Helvetica", 11, "bold"),
         "bg": "#34495e",
         "fg": "white",
         "activebackground": "#2c3e50",
         "activeforeground": "white",
         "cursor": "hand2",
         "bd": 0,
-        "padx": 20,
-        "pady": 10,
-        "wraplength": 380,
-        "justify": "center"
+        "padx": 15,
+        "pady": 8
     }
 
     # ===== Button 1: Report =====
@@ -178,7 +202,7 @@ def main():
         command=run_report,
         **btn_style
     )
-    btn_report.pack(pady=5, fill="x")
+    btn_report.pack(pady=6, fill="x")
 
     # ===== Button 2: Dashboard =====
     btn_dashboard = tk.Button(
@@ -187,7 +211,7 @@ def main():
         command=run_dashboard,
         **btn_style
     )
-    btn_dashboard.pack(pady=5, fill="x")
+    btn_dashboard.pack(pady=6, fill="x")
 
     # ===== Button 3: Save Baseline =====
     btn_diff_save = tk.Button(
@@ -196,7 +220,7 @@ def main():
         command=run_diff_save,
         **btn_style
     )
-    btn_diff_save.pack(pady=5, fill="x")
+    btn_diff_save.pack(pady=6, fill="x")
 
     # ===== Button 4: Compare =====
     btn_diff_compare = tk.Button(
@@ -205,7 +229,7 @@ def main():
         command=run_diff,
         **btn_style
     )
-    btn_diff_compare.pack(pady=5, fill="x")
+    btn_diff_compare.pack(pady=6, fill="x")
 
     # ===== Footer =====
     footer_frame = tk.Frame(root, bg="#ecf0f1", pady=10)
