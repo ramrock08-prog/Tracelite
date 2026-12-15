@@ -19,6 +19,15 @@ import tracelite as tl  # noqa: E402
 from tracelite.tracker import _percentile  # noqa: E402
 
 
+def _rows(path, sql):
+    """Run a query and close the connection (Windows locks open files)."""
+    conn = sqlite3.connect(path)
+    try:
+        return conn.execute(sql).fetchall()
+    finally:
+        conn.close()
+
+
 class TestEstimateCost(unittest.TestCase):
     """The money math must be correct -- this is the heart of the tool."""
 
@@ -63,9 +72,7 @@ class TestTrack(unittest.TestCase):
             with tl.track("gpt-4o-mini", provider="test", prompt="hi") as span:
                 span.set_response("hello", prompt_tokens=1_000_000, completion_tokens=0)
 
-            rows = sqlite3.connect(db).execute(
-                "SELECT model, cost_usd, status FROM traces"
-            ).fetchall()
+            rows = _rows(db, "SELECT model, cost_usd, status FROM traces")
             self.assertEqual(len(rows), 1)
             self.assertEqual(rows[0][0], "gpt-4o-mini")
             self.assertAlmostEqual(rows[0][1], 0.15)
@@ -79,9 +86,7 @@ class TestTrack(unittest.TestCase):
                 with tl.track("gpt-4o-mini", provider="test", prompt="boom"):
                     raise ValueError("model returned 500")
 
-            rows = sqlite3.connect(db).execute(
-                "SELECT status, error FROM traces"
-            ).fetchall()
+            rows = _rows(db, "SELECT status, error FROM traces")
             self.assertEqual(len(rows), 1)
             self.assertEqual(rows[0][0], "error")
             self.assertIn("ValueError", rows[0][1])
