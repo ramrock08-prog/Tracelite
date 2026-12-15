@@ -8,8 +8,29 @@ version = "0.1.0"
 description = "A tiny, local, zero-dependency LLM observability tracker"
 readme = "README.md"
 requires-python = ">=3.9"
-authors = [{ name = "Ram Charan" }]
+license = { text = "MIT" }
+authors = [{ name = "Ram Charan", email = "ramcharankorukonda08@gmail.com" }]
 keywords = ["llm", "observability", "ai", "cost", "latency", "evals"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Quality Assurance",
+    "Topic :: System :: Monitoring",
+]
+
+[project.urls]
+Homepage = "https://github.com/ramrock08-prog/Tracelite"
+Repository = "https://github.com/ramrock08-prog/Tracelite"
+Issues = "https://github.com/ramrock08-prog/Tracelite/issues"
+Changelog = "https://github.com/ramrock08-prog/Tracelite/blob/main/CHANGELOG.md"
+Download = "https://github.com/ramrock08-prog/Tracelite/releases/latest"
 
 [project.scripts]
 tracelite = "tracelite.cli:main"

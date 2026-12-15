@@ -29,3 +29,6 @@ PLAN.md
 .vscode/
 .idea/
 .DS_Store
+
+# Stray folder accidentally copied into the project (600+ MB, not ours)
+matlab/

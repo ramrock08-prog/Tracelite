@@ -1,5 +1,10 @@
 # TraceLite
 
+[![CI](https://github.com/ramrock08-prog/Tracelite/actions/workflows/ci.yml/badge.svg)](https://github.com/ramrock08-prog/Tracelite/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
+[![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](pyproject.toml)
+
 A tiny, local, **zero-dependency** LLM observability tracker.
 
 Wrap any LLM call, and TraceLite records what happened: the prompt, the
