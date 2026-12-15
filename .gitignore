@@ -14,6 +14,11 @@ __pycache__/
 venv/
 *.egg-info/
 
+# PyInstaller build output (the .exe is published as a GitHub Release instead)
+build/
+dist/
+*.spec
+
 # Personal planning (not part of the public project)
 PLAN.md
 

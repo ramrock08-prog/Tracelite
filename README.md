@@ -7,6 +7,24 @@ response, how long it took, how many tokens it used, what it cost, and whether
 it errored. Then it prints a report — or shows it on a small local dashboard.
 It can also catch **prompt regressions**: answers that changed after a prompt edit.
 
+## Try it without a terminal (double-click)
+
+**[Download TraceLite.exe](https://github.com/ramrock08-prog/Tracelite/releases/latest)** and
+double-click it. A small window opens with four buttons:
+
+| Button | What it does |
+| --- | --- |
+| **Generate report** | cost, p50/p95 latency, error rate, slowest calls |
+| **Open dashboard** | starts the local dashboard and opens `http://localhost:8765` |
+| **Save baseline** | writes `golden.json` for regression testing |
+| **Compare with baseline** | shows which answers changed |
+
+<img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=https://github.com/ramrock08-prog/Tracelite/releases/latest" alt="QR code to the latest release" width="200">
+
+Everything runs inside the exe: no Python, no PowerShell, no installs. The
+report and dashboard work with no model running; the two regression buttons
+need a local Ollama server with `llama3.2`.
+
 ## Why this exists (the problem)
 
 Every startup ships AI features now. Almost none of them can answer:
