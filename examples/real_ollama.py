@@ -40,7 +40,11 @@ def main():
                     out["response"], out["prompt_tokens"], out["completion_tokens"]
                 )
             print(f"  logged: {prompt[:45]} -> {out['response'][:40].strip()!r}")
-        except urllib.error.URLError:
+        except urllib.error.HTTPError as exc:
+            print(f"\nOllama answered with HTTP {exc.code}. Is the model pulled?")
+            print(f"Run:  ollama pull {MODEL}")
+            return
+        except (urllib.error.URLError, TimeoutError):
             print("\nCould not reach Ollama. Is it running?")
             print("Open a new terminal and run:  ollama serve")
             return

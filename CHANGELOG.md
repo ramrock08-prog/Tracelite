@@ -6,7 +6,38 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
-## [0.1.0] - 2025-12-15
+## [0.2.0] - 2026-12-18
+
+### Added
+
+- `tracelite --version` and `tracelite.__version__`.
+- `--model` option for `tracelite diff` (and `python -m tracelite.diff`), default
+  `llama3.2`.
+- Dashboard shows the prompt column and an error count; cell text is rendered with
+  `textContent` instead of `innerHTML`; the page reports "server unreachable"
+  instead of sitting on "loading..." when the API call fails.
+- Five new tests (16 in total) covering empty-state report, dashboard, and diff.
+
+### Fixed
+
+- `tracelite report` crashed with `sqlite3.OperationalError: no such table: traces`
+  on a fresh checkout and created an empty database as a side effect. It now
+  prints "No traces yet" and leaves the filesystem alone.
+- `dashboard.collect_traces()` raised the same error when the database did not
+  exist yet; it now returns an empty result so the page renders.
+- `tracelite diff` crashed with `FileNotFoundError` when run outside the project
+  folder; it now says `testcases.json` is missing.
+- `diff` and `examples/real_ollama.py` now report a missing Ollama model
+  (`ollama pull llama3.2`) and request timeouts distinctly from "Ollama is not
+  running".
+- Ctrl+C on the dashboard exits with a message instead of a traceback.
+
+### Changed
+
+- README rewritten: correct test count (16), correct Python requirement (3.10+),
+  architecture diagram, limitations section.
+
+## [0.1.0] - 2026-12-15
 
 ### Added
 
@@ -21,7 +52,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - `tracelite` console command via `pyproject.toml`.
 - A PyInstaller launcher (`launcher.py`) published as a double-clickable
   `TraceLite.exe` release asset.
-- CI on Ubuntu, Windows and macOS with Python 3.9 and 3.12.
+- CI on Ubuntu, Windows and macOS with Python 3.10, 3.11 and 3.12.
 
 ### Fixed
 
@@ -35,5 +66,6 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - 11 unit tests covering cost estimation, percentiles, call recording
   (success and failure), and database archiving.
 
-[Unreleased]: https://github.com/ramrock08-prog/Tracelite/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/ramrock08-prog/Tracelite/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/ramrock08-prog/Tracelite/releases/tag/v0.2.0
 [0.1.0]: https://github.com/ramrock08-prog/Tracelite/releases/tag/v0.1.0

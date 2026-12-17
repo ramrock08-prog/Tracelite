@@ -1,7 +1,7 @@
 """Runnable TraceLite demo -- no API keys, no internet, no installs.
 
 It uses a fake "model" so you can see the whole tracking loop work today.
-In Week 3 you'll swap `fake_model()` for a real one (Ollama or a free tier).
+For a real local model, see examples/real_ollama.py.
 """
 
 import os

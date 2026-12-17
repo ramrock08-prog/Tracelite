@@ -2,11 +2,16 @@
 
 import argparse
 
+from . import __version__
+
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="tracelite",
         description="A tiny, local, zero-dependency LLM observability tracker.",
+    )
+    parser.add_argument(
+        "--version", action="version", version=f"tracelite {__version__}"
     )
     sub = parser.add_subparsers(dest="command")
 
@@ -15,6 +20,9 @@ def main(argv=None):
     diff_parser = sub.add_parser("diff", help="LLM regression check vs the saved baseline")
     diff_parser.add_argument(
         "--save", action="store_true", help="save current answers as the baseline"
+    )
+    diff_parser.add_argument(
+        "--model", default=None, help="Ollama model to test (default: llama3.2)"
     )
 
     args = parser.parse_args(argv)
@@ -30,7 +38,7 @@ def main(argv=None):
     elif args.command == "diff":
         from . import diff
 
-        diff.run(save=args.save)
+        diff.run(save=args.save, model=args.model or diff.MODEL)
     else:
         parser.print_help()
 

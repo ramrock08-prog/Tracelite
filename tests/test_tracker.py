@@ -6,6 +6,8 @@ Run them all with:
     python -m unittest discover -s tests -v
 """
 
+import contextlib
+import io
 import os
 import sys
 import sqlite3
@@ -140,6 +142,72 @@ class TestArchive(unittest.TestCase):
 
         self.assertEqual(self._count("traces.db"), 1)
         self.assertFalse(os.path.isdir("archive"))
+
+
+class TestEmptyState(unittest.TestCase):
+    """A missing database must give a friendly message, never a traceback."""
+
+    def test_report_without_a_database(self):
+        from tracelite import tracker
+
+        with tempfile.TemporaryDirectory() as folder:
+            old = tracker._DB_PATH
+            tracker._DB_PATH = os.path.join(folder, "missing.db")
+            try:
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    tl.report()
+                self.assertIn("No traces yet", buf.getvalue())
+                self.assertFalse(os.path.exists(tracker._DB_PATH))
+            finally:
+                tracker._DB_PATH = old
+
+    def test_dashboard_returns_empty_result_without_a_database(self):
+        from tracelite import dashboard
+
+        with tempfile.TemporaryDirectory() as folder:
+            old = dashboard.DB_PATH
+            dashboard.DB_PATH = os.path.join(folder, "missing.db")
+            try:
+                result = dashboard.collect_traces()
+                self.assertEqual(result["count"], 0)
+                self.assertEqual(result["errors"], 0)
+                self.assertEqual(result["traces"], [])
+            finally:
+                dashboard.DB_PATH = old
+
+
+class TestDiff(unittest.TestCase):
+    """The regression check must compare answers and fail politely."""
+
+    def test_identical_text_scores_one(self):
+        from tracelite import diff
+
+        self.assertEqual(diff.similarity("same words", "same words"), 1.0)
+
+    def test_unrelated_text_scores_low(self):
+        from tracelite import diff
+
+        self.assertLess(
+            diff.similarity("the lead is hot", "completely unrelated answer"), 0.6
+        )
+
+    def test_missing_testcases_is_reported_not_raised(self):
+        from tracelite import diff
+
+        old_cwd = os.getcwd()
+        old_cases = diff.TESTCASES
+        with tempfile.TemporaryDirectory() as folder:
+            os.chdir(folder)
+            diff.TESTCASES = "testcases.json"
+            try:
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    diff.run()
+                self.assertIn("Could not find testcases.json", buf.getvalue())
+            finally:
+                diff.TESTCASES = old_cases
+                os.chdir(old_cwd)
 
 
 if __name__ == "__main__":

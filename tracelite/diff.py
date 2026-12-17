@@ -36,11 +36,11 @@ def load_cases():
         return json.load(f)
 
 
-def run_all(cases):
+def run_all(cases, model=MODEL):
     """Run every test case and return {prompt: answer}."""
     results = {}
     for case in cases:
-        results[case] = ollama.ask(case, MODEL)["response"].strip()
+        results[case] = ollama.ask(case, model)["response"].strip()
     return results
 
 
@@ -49,14 +49,26 @@ def similarity(a, b):
     return difflib.SequenceMatcher(None, a, b).ratio()
 
 
-def run(save=False):
+def run(save=False, model=MODEL):
     """Run the check. With save=True (or no baseline yet), store the baseline."""
-    cases = load_cases()
-    print(f"Running {len(cases)} test cases through {MODEL} ...\n")
+    try:
+        cases = load_cases()
+    except FileNotFoundError:
+        print(f"Could not find {TESTCASES}. Run this from the project folder.")
+        return
+
+    print(f"Running {len(cases)} test cases through {model} ...\n")
 
     try:
-        current = run_all(cases)
-    except urllib.error.URLError:
+        current = run_all(cases, model)
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            print(f"Ollama is running, but the model '{model}' is not installed.")
+            print(f"Install it with:  ollama pull {model}")
+        else:
+            print(f"Ollama answered with HTTP {exc.code}: {exc.reason}")
+        return
+    except (urllib.error.URLError, TimeoutError):
         print("Could not reach Ollama. Is it running?  (try: ollama serve)")
         return
 
@@ -97,8 +109,11 @@ def main():
     parser.add_argument(
         "--save", action="store_true", help="save current answers as the baseline"
     )
+    parser.add_argument(
+        "--model", default=MODEL, help=f"Ollama model to test (default: {MODEL})"
+    )
     args = parser.parse_args()
-    run(save=args.save)
+    run(save=args.save, model=args.model)
 
 
 if __name__ == "__main__":

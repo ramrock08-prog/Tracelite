@@ -199,13 +199,21 @@ def _percentile(sorted_values, pct):
 
 def report():
     """Print a summary of everything logged so far."""
-    with _db() as conn:
-        rows = conn.execute(
-            "SELECT latency_ms, cost_usd, status FROM traces"
-        ).fetchall()
+    if not os.path.exists(_DB_PATH):
+        print("No traces yet -- run `python examples/quickstart.py` first.")
+        return
+
+    try:
+        with _db() as conn:
+            rows = conn.execute(
+                "SELECT latency_ms, cost_usd, status FROM traces"
+            ).fetchall()
+    except sqlite3.Error:
+        print("No traces yet -- run `python examples/quickstart.py` first.")
+        return
 
     if not rows:
-        print("No traces yet -- run examples/quickstart.py first.")
+        print("No traces yet -- run `python examples/quickstart.py` first.")
         return
 
     latencies = sorted(r[0] for r in rows)
