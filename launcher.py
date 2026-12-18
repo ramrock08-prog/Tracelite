@@ -270,7 +270,13 @@ if __name__ == "__main__":
         ]
         tl.init(DB_PATH)
         lines.append(_capture(tl.report))
-        report_path = os.path.join(os.path.dirname(os.path.abspath(sys.executable)), "selftest.txt")
+        # A frozen exe sits next to its own folder; a script run should write
+        # into the project, not into the Python installation directory.
+        if getattr(sys, "frozen", False):
+            report_dir = os.path.dirname(os.path.abspath(sys.executable))
+        else:
+            report_dir = os.path.dirname(os.path.abspath(__file__))
+        report_path = os.path.join(report_dir, "selftest.txt")
         with open(report_path, "w", encoding="utf-8") as handle:
             handle.write("\n".join(lines))
         sys.exit(0)

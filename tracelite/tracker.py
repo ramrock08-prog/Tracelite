@@ -9,8 +9,9 @@ import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 
-# Where traces are stored. Override by calling init("some/other.db").
-_DB_PATH = "traces.db"
+# Where traces are stored. Override with init("some/other.db") or the
+# TRACELITE_DB environment variable (used by the CLI and the dashboard).
+_DB_PATH = os.environ.get("TRACELITE_DB", "traces.db")
 
 # Old databases are moved here when init(path, archive=True) is used.
 ARCHIVE_DIR = "archive"
@@ -57,15 +58,18 @@ def _archive_existing(path):
     return dest
 
 
-def init(path="traces.db", archive=False):
+def init(path=None, archive=False):
     """Create the trace database / point TraceLite at it.
 
+    With no path, TRACELITE_DB is used if set, otherwise "traces.db".
     With archive=True, an existing database is first moved to archive/ and a
     brand-new one is created, so each run reports only its own calls while the
     old data is still kept on disk.
 
         tl.init("traces.db", archive=True)   # fresh run, keeps history
     """
+    if path is None:
+        path = os.environ.get("TRACELITE_DB", "traces.db")
     global _DB_PATH
     archived = _archive_existing(path) if archive else None
     _DB_PATH = path

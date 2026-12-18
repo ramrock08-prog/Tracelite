@@ -9,6 +9,7 @@ Run them all with:
 import contextlib
 import io
 import os
+import subprocess
 import sys
 import sqlite3
 import tempfile
@@ -208,6 +209,63 @@ class TestDiff(unittest.TestCase):
             finally:
                 diff.TESTCASES = old_cases
                 os.chdir(old_cwd)
+
+
+class TestEnvironmentDatabase(unittest.TestCase):
+    """TRACELITE_DB must work for the library and for a fresh CLI process."""
+
+    def test_init_without_path_uses_env(self):
+        from tracelite import tracker
+
+        with tempfile.TemporaryDirectory() as folder:
+            db = os.path.join(folder, "custom.db")
+            old_env = os.environ.get("TRACELITE_DB")
+            old_path = tracker._DB_PATH
+            os.environ["TRACELITE_DB"] = db
+            try:
+                self.assertEqual(tracker.init(), db)
+                self.assertEqual(tracker._DB_PATH, db)
+                self.assertTrue(os.path.exists(db))
+            finally:
+                if old_env is None:
+                    os.environ.pop("TRACELITE_DB", None)
+                else:
+                    os.environ["TRACELITE_DB"] = old_env
+                tracker._DB_PATH = old_path
+
+    def test_report_honours_env_in_a_fresh_process(self):
+        with tempfile.TemporaryDirectory() as folder:
+            db = os.path.join(folder, "custom.db")
+            project = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            env = os.environ.copy()
+            env["TRACELITE_DB"] = db
+            env["PYTHONPATH"] = project + os.pathsep + env.get("PYTHONPATH", "")
+
+            setup = subprocess.run(
+                [
+                    sys.executable,
+                    "-c",
+                    "import tracelite as tl\n"
+                    "tl.init()\n"
+                    "with tl.track('gpt-4o-mini') as span:\n"
+                    "    span.set_response('ok', 10, 5)\n",
+                ],
+                cwd=folder,
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(setup.returncode, 0, setup.stderr)
+
+            result = subprocess.run(
+                [sys.executable, "-m", "tracelite.cli", "report"],
+                cwd=folder,
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertRegex(result.stdout, r"calls\s*:\s*1")
 
 
 if __name__ == "__main__":

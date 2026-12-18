@@ -6,6 +6,20 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-18
+
+### Fixed
+
+- `TRACELITE_DB` is now honoured by the library and `tracelite report`, not just
+  by the dashboard. `tl.init()` with no argument also uses it.
+- `python launcher.py --selftest` writes `selftest.txt` into the project folder
+  instead of trying to write into the Python installation directory.
+
+### Added
+
+- Two tests (18 total) for the environment-variable database path, including a
+  fresh-process CLI check.
+
 ## [0.2.0] - 2026-12-18
 
 ### Added
@@ -66,6 +80,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - 11 unit tests covering cost estimation, percentiles, call recording
   (success and failure), and database archiving.
 
-[Unreleased]: https://github.com/ramrock08-prog/Tracelite/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/ramrock08-prog/Tracelite/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/ramrock08-prog/Tracelite/releases/tag/v0.2.1
 [0.2.0]: https://github.com/ramrock08-prog/Tracelite/releases/tag/v0.2.0
 [0.1.0]: https://github.com/ramrock08-prog/Tracelite/releases/tag/v0.1.0

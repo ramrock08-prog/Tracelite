@@ -7,6 +7,9 @@ traces.db
 # Saved regression baseline (generated locally)
 golden.json
 
+# Headless launcher self-check output
+selftest.txt
+
 # Archived trace databases (kept per run)
 archive/
 

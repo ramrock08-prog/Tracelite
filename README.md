@@ -145,7 +145,7 @@ your code ──► tl.track() ──► your LLM call (Ollama, API, anything)
 ## Development
 
 ```bash
-python -m unittest discover -s tests -v     # 16 tests
+python -m unittest discover -s tests -v     # 18 tests
 ```
 
 CI runs the suite on Ubuntu, Windows and macOS with Python 3.10, 3.11 and 3.12
